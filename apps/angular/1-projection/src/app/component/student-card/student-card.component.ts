@@ -2,20 +2,32 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
+  input,
   OnInit,
 } from '@angular/core';
-import { FakeHttpService } from '../../data-access/fake-http.service';
+import {
+  FakeHttpService,
+  randStudent,
+} from '../../data-access/fake-http.service';
 import { StudentStore } from '../../data-access/student.store';
-import { CardType } from '../../model/card.model';
 import { CardComponent } from '../../ui/card/card.component';
+import { ListItemComponent } from '../../ui/list-item/list-item.component';
 
 @Component({
   selector: 'app-student-card',
   template: `
     <app-card
       [list]="students()"
-      [type]="cardType"
-      customClass="bg-light-green" />
+      customClass="bg-light-green"
+      (newItemSignal)="addNewStudent()"
+      [image]="image">
+      <ng-template #rowRef let-student>
+        <app-list-item
+          [name]="student.firstName"
+          [id]="student.id"
+          (deleteId)="deleteStudent($event)"></app-list-item>
+      </ng-template>
+    </app-card>
   `,
   styles: [
     `
@@ -24,7 +36,7 @@ import { CardComponent } from '../../ui/card/card.component';
       }
     `,
   ],
-  imports: [CardComponent],
+  imports: [CardComponent, ListItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudentCardComponent implements OnInit {
@@ -32,7 +44,11 @@ export class StudentCardComponent implements OnInit {
   private store = inject(StudentStore);
 
   students = this.store.students;
-  cardType = CardType.STUDENT;
+  deleteId = input<number>();
+  addNewStudent = () => this.store.addOne(randStudent());
+  deleteStudent = (id: number) => this.store.deleteOne(id);
+
+  image = 'assets/img/student.webp';
 
   ngOnInit(): void {
     this.http.fetchStudents$.subscribe((s) => this.store.addAll(s));
